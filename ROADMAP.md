@@ -16,13 +16,15 @@ Wolfeus LakeHouse
 - [ ] Show eligible USB drives by name and capacity. Exclude internal and system disks.
 - [ ] Confirm erasure and recheck the drive identity immediately before formatting.
 - [ ] Format, copy, verify, and eject. Test cancellation, disconnects, and insufficient space.
-- [ ] Package a macOS build with its runtime dependencies.
+- [x] Publish downloadable macOS app bundles for Intel and Apple silicon with Python and Tkinter included.
+- [ ] Bundle wimlib for oversized Windows installer images. The preview requires wimlib-imagex on PATH.
 - [ ] **Pass when** a physical x64 UEFI PC boots from the USB and Windows Setup reads the installation image, including a split WIM.
 
 ## Second milestone · Windows and Ubuntu hosts
 
 - [ ] Implement and test drive preparation, permissions, and eject behavior on each host.
-- [ ] Package runnable Windows and Ubuntu builds and document supported versions.
+- [x] Publish a portable Windows x64 executable.
+- [ ] Package an Ubuntu build and document supported Windows and Ubuntu versions.
 - [ ] **Pass when** each supported host creates a USB that passes the same Windows Setup boot test.
 
 ## Third milestone · More images and boot modes
@@ -35,6 +37,8 @@ Wolfeus LakeHouse
 
 ## Public release
 
-- [ ] Select an open-source license and publish versioned GitHub downloads with checksums.
+- [x] Publish the [first versioned desktop prerelease](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/tag/v0.1.0-preview.4) with Windows and macOS downloads and SHA-256 checksums.
+- [ ] Select an open-source license.
+- [ ] Sign the release builds and submit the macOS app for notarization.
 - [ ] Document known limitations and installation steps.
 - [ ] **Pass when** someone can follow the README on each supported host and produce a bootable USB without developer tools.
