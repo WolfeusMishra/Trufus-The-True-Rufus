@@ -13,10 +13,12 @@ Wolfeus LakeHouse
 ## First milestone · Windows 11 USB from macOS
 
 - [x] Implement direct, read-only ISO mounting on macOS and detach when the write finishes or raises an error.
-- [ ] Verify ISO mounting, cleanup, and cancellation on a hosted Mac.
+- [x] Verify read-only ISO mounting and detach on success and error using a [GitHub-hosted Mac](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/actions/runs/50150673394).
+- [ ] Verify cancellation during copy.
 - [x] Implement a macOS picker for mounted external FAT32 USB volumes with names and capacities.
 - [ ] Validate USB discovery and eject on separate macOS test hardware.
-- [ ] Confirm erasure and recheck the drive identity immediately before formatting.
+- [x] Implement opt-in FAT32 formatting with erasure confirmation and an immediate USB partition identity recheck.
+- [ ] Verify formatting on a real USB using separate test hardware.
 - [ ] Format, copy, verify, and eject. Test cancellation, disconnects, and insufficient space.
 - [x] Publish downloadable macOS app bundles for Intel and Apple silicon with Python and Tkinter included.
 - [ ] Bundle wimlib for oversized Windows installer images. The preview requires wimlib-imagex on PATH.
