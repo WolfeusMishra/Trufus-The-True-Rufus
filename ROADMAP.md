@@ -8,7 +8,7 @@ Wolfeus LakeHouse
 - [x] Copy a mounted Windows installer to a preformatted FAT32 USB and verify files by reading them back.
 - [x] Pass fixture checks for rejecting nonempty and changed destinations.
 - [x] Split and verify an oversized synthetic WIM on a virtual FAT32 disk in GitHub Actions.
-- [ ] Exercise the large install.wim split path with an official Windows 11 ISO.
+- [x] Split and verify the oversized `install.wim` from Microsoft's Windows 11 Enterprise evaluation ISO on a virtual FAT32 disk. [GitHub Actions evidence](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/actions/runs/50148307353) The original run verified the split image before failing during cleanup. The cleanup fix was committed separately.
 
 ## First milestone · Windows 11 USB from macOS
 
