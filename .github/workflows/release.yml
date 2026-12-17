@@ -102,7 +102,7 @@ jobs:
 
           Choose the Windows x64 executable or the macOS ZIP for your Mac architecture. The Apple silicon build is added after its separate build job completes. Extract the macOS ZIP before opening Trufus.app.
 
-          This preview creates Windows x64 UEFI media from a mounted Windows installer ISO and an empty, preformatted FAT32 USB. An oversized install.wim requires wimlib-imagex on PATH. Formatting, direct ISO selection, Linux images, and Legacy BIOS are outside this build.
+          This preview creates Windows x64 UEFI media. The macOS build opens an ISO directly and can optionally format a selected USB partition as FAT32. Windows uses a mounted ISO and an empty FAT32 USB. An oversized install.wim requires wimlib-imagex on PATH. Linux images and Legacy BIOS are outside this build.
 
           The builds are packaged without a publisher signing certificate or Apple notarization. Physical USB boot and end-to-end testing on both host systems are pending.
           NOTES
