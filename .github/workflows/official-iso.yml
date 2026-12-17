@@ -1,0 +1,60 @@
+name: Validate official Windows 11 ISO
+
+on:
+  push:
+    paths:
+      - .github/workflows/official-iso.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wimtools dosfstools python3-tk
+          df -h "$RUNNER_TEMP"
+      - name: Download and validate Microsoft installation media
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' \
+            --output windows.iso \
+            'https://go.microsoft.com/fwlink/?LinkId=2382600&clcid=0x409&country=us&culture=en-us'
+          sha256sum windows.iso
+          mkdir source target
+          sudo mount -o loop,ro windows.iso source
+          trap 'sudo umount target || true; sudo umount source' EXIT
+          truncate -s 12G usb.img
+          mkfs.fat -F 32 usb.img
+          sudo mount -o "loop,uid=$(id -u),gid=$(id -g)" usb.img target
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from unittest.mock import patch
+          import trufus
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          source = root / "source"
+          target = root / "target"
+          images = [(p, r) for p, r in trufus.installer_files(source)
+                    if r.as_posix().casefold() == "sources/install.wim"]
+          assert len(images) == 1 and images[0][0].stat().st_size > trufus.FAT32_MAX, (
+              "Microsoft's current image does not exercise the oversized-WIM path."
+          )
+          identity = ("disposable-fat32-image",)
+          with patch.object(trufus, "usb_identity", return_value=identity):
+              trufus.write_installer(source, target, identity, print)
+          assert (target / "efi/boot/bootx64.efi").is_file()
+          assert len(list((target / "sources").glob("install*.swm"))) > 1
+          PY
+          wimlib-imagex verify "$RUNNER_TEMP/target/sources/install.swm" \
+            --ref="$RUNNER_TEMP/target/sources/install*.swm"
