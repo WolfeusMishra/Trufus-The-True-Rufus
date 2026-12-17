@@ -12,8 +12,10 @@ Wolfeus LakeHouse
 
 ## First milestone · Windows 11 USB from macOS
 
-- [ ] Open a local ISO directly and clean up the mount after success, cancellation, or failure.
-- [ ] Show eligible USB drives by name and capacity. Exclude internal and system disks.
+- [x] Implement direct, read-only ISO mounting on macOS and detach when the write finishes or raises an error.
+- [ ] Verify ISO mounting, cleanup, and cancellation on a hosted Mac.
+- [x] Implement a macOS picker for mounted external FAT32 USB volumes with names and capacities.
+- [ ] Validate USB discovery and eject on separate macOS test hardware.
 - [ ] Confirm erasure and recheck the drive identity immediately before formatting.
 - [ ] Format, copy, verify, and eject. Test cancellation, disconnects, and insufficient space.
 - [x] Publish downloadable macOS app bundles for Intel and Apple silicon with Python and Tkinter included.
