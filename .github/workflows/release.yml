@@ -95,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          sha256sum Trufus-Windows-x64.exe Trufus-macOS-arm64.zip Trufus-macOS-x64.zip > SHA256SUMS.txt
+          sha256sum Trufus-Windows-x64.exe Trufus-macOS-x64.zip > SHA256SUMS.txt
           tag="v0.1.0-preview.${GITHUB_RUN_NUMBER}"
           cat > notes.md <<'NOTES'
           First desktop preview by Wolfeus LakeHouse.
@@ -107,9 +107,9 @@ jobs:
           The builds are packaged without a publisher signing certificate or Apple notarization. Physical USB boot and end-to-end testing on both host systems are pending.
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" Trufus-Windows-x64.exe Trufus-macOS-arm64.zip Trufus-macOS-x64.zip SHA256SUMS.txt --clobber
+            gh release upload "$tag" Trufus-Windows-x64.exe Trufus-macOS-x64.zip SHA256SUMS.txt --clobber
           else
-            gh release create "$tag" Trufus-Windows-x64.exe Trufus-macOS-arm64.zip Trufus-macOS-x64.zip SHA256SUMS.txt --target "$RELEASE_COMMIT" --title "Trufus $tag" --prerelease --notes-file notes.md
+            gh release create "$tag" Trufus-Windows-x64.exe Trufus-macOS-x64.zip SHA256SUMS.txt --target "$RELEASE_COMMIT" --title "Trufus $tag" --prerelease --notes-file notes.md
           fi
   publish-arm:
     needs: [package-arm, publish]
