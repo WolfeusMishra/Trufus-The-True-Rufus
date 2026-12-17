@@ -1,4 +1,5 @@
 """Trufus by Wolfeus LakeHouse."""
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -76,6 +77,44 @@ def digest(path):
     return value.digest()
 
 
+@contextmanager
+def installer_source(path):
+    if path.is_dir():
+        yield path
+        return
+    if platform.system() != "Darwin" or path.suffix.casefold() != ".iso":
+        raise ValueError("Select a mounted installer folder or a Windows ISO on macOS.")
+    attached = plistlib.loads(command("hdiutil", "attach", "-readonly", "-nobrowse",
+                                      "-plist", str(path)))
+    entities = attached["system-entities"]
+    device = next((item["dev-entry"] for item in entities if "dev-entry" in item), None)
+    try:
+        mount = next((item["mount-point"] for item in entities if "mount-point" in item), None)
+        if not mount:
+            raise ValueError("macOS could not mount a volume from this ISO.")
+        yield Path(mount)
+    finally:
+        if device:
+            command("hdiutil", "detach", device)
+
+
+def mac_usb_volumes():
+    listing = plistlib.loads(command("diskutil", "list", "-plist", "external", "physical"))
+    volumes = []
+    for disk in listing["AllDisksAndPartitions"]:
+        for partition in disk.get("Partitions", []):
+            identifier = partition["DeviceIdentifier"]
+            info = plistlib.loads(command("diskutil", "info", "-plist", identifier))
+            mount = info.get("MountPoint")
+            if (mount and info.get("BusProtocol") == "USB"
+                    and info.get("Internal") is False
+                    and "FAT32" in info.get("FilesystemName", "").upper()):
+                label = info.get("VolumeName", identifier)
+                size = info.get("TotalSize", 0) / 10**9
+                volumes.append((f"{label} · {size:.1f} GB · {mount}", mount))
+    return volumes
+
+
 def installer_files(source):
     files = []
     names = set()
@@ -148,15 +187,39 @@ def main():
     ttk.Label(frame, text="Trufus", font=("TkDefaultFont", 24, "bold")).grid(sticky="w")
     ttk.Label(frame, text="Windows x64 UEFI installer · Wolfeus LakeHouse").grid(sticky="w", pady=(0, 18))
     source, target = tk.StringVar(), tk.StringVar()
-    status = tk.StringVar(value="Choose a mounted Windows ISO and an empty FAT32 USB volume.")
+    status = tk.StringVar(value="Choose a Windows installer and an empty FAT32 USB volume.")
     controls = []
 
     def choose(variable):
+        if variable is source and platform.system() == "Darwin":
+            selected = filedialog.askopenfilename(filetypes=[("ISO images", "*.iso")])
+            if selected:
+                variable.set(selected)
+            return
+        if variable is target and platform.system() == "Darwin":
+            try:
+                volumes = mac_usb_volumes()
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                messagebox.showerror("USB discovery failed", str(exc))
+                return
+            if not volumes:
+                messagebox.showinfo("Trufus", "Connect a mounted FAT32 USB drive.")
+                return
+            picker = tk.Toplevel(window)
+            picker.title("Choose USB volume")
+            picker.transient(window)
+            for label, mount in volumes:
+                def select(path=mount):
+                    variable.set(path)
+                    picker.destroy()
+                ttk.Button(picker, text=label, command=select).pack(fill="x", padx=10, pady=4)
+            picker.grab_set()
+            return
         selected = filedialog.askdirectory(mustexist=True)
         if selected:
             variable.set(selected)
 
-    for row, (variable, label) in enumerate(((source, "Mounted ISO"), (target, "USB volume")), 2):
+    for row, (variable, label) in enumerate(((source, "Choose ISO" if platform.system() == "Darwin" else "Mounted ISO"), (target, "USB volume")), 2):
         entry = ttk.Entry(frame, textvariable=variable)
         entry.grid(row=row, column=0, sticky="ew", pady=4)
         button = ttk.Button(frame, text=label, command=lambda value=variable: choose(value))
@@ -190,8 +253,19 @@ def main():
 
         def run():
             try:
-                write_installer(src, dst, identity, lambda msg: window.after(0, status.set, msg))
+                with installer_source(src) as mounted:
+                    write_installer(mounted, dst, identity, lambda msg: window.after(0, status.set, msg))
                 result = "Files verified. Eject the USB and test it on a UEFI PC."
+                if platform.system() == "Darwin":
+                    if usb_identity(dst) != identity:
+                        result = "Files verified. The USB changed before eject."
+                    else:
+                        try:
+                            command("diskutil", "eject", identity[0])
+                        except (OSError, subprocess.SubprocessError):
+                            result = "Files verified. Eject the USB manually."
+                        else:
+                            result = "Files verified and USB ejected. Test it on a UEFI PC."
             except Exception as exc:
                 result = f"Stopped: {exc}. Check the USB for incomplete files before retrying."
             window.after(0, finish, result)
