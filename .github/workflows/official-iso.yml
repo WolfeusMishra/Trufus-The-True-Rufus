@@ -31,7 +31,7 @@ jobs:
           sha256sum windows.iso
           mkdir source target
           sudo mount -o loop,ro windows.iso source
-          trap 'sudo umount target || true; sudo umount source' EXIT
+          trap 'sudo umount "$RUNNER_TEMP/target" || true; sudo umount "$RUNNER_TEMP/source"' EXIT
           truncate -s 12G usb.img
           mkfs.fat -F 32 usb.img
           sudo mount -o "loop,uid=$(id -u),gid=$(id -g)" usb.img target
