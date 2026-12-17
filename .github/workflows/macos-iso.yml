@@ -1,0 +1,51 @@
+name: macOS ISO smoke test
+
+on:
+  push:
+    paths:
+      - trufus.py
+      - .github/workflows/macos-iso.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify a real read-only mount and detach on success and error
+        run: |
+          mkdir "$RUNNER_TEMP/fixture"
+          printf 'Trufus ISO test' > "$RUNNER_TEMP/fixture/marker.txt"
+          hdiutil makehybrid -iso -joliet -o "$RUNNER_TEMP/fixture.iso" "$RUNNER_TEMP/fixture"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from trufus import installer_source
+
+          class ExpectedFailure(Exception):
+              pass
+
+          image = Path(os.environ["RUNNER_TEMP"]) / "fixture.iso"
+          for fail in (False, True):
+              try:
+                  with installer_source(image) as mount:
+                      assert (mount / "marker.txt").read_text() == "Trufus ISO test"
+                      try:
+                          (mount / "write-probe").touch()
+                      except OSError:
+                          pass
+                      else:
+                          raise AssertionError("ISO mount accepted a write")
+                      if fail:
+                          raise ExpectedFailure()
+              except ExpectedFailure:
+                  assert fail
+              assert not mount.exists(), f"ISO remains mounted: {mount}"
+          PY
