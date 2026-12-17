@@ -1,5 +1,11 @@
 # Trufus - The True Rufus
 
+## Development progress
+
+`████████░░░░░░░░░░░░` **40%** · 12 of 30 checklist items complete
+
+Progress counts each item in the [project roadmap](ROADMAP.md) equally.
+
 ## Download the desktop prerelease
 
 [Trufus v0.1.0-preview.5 on GitHub](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/tag/v0.1.0-preview.5)
