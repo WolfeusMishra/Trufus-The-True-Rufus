@@ -1,4 +1,18 @@
-# Trufus
+# Trufus - The True Rufus
+
+## Download the desktop prerelease
+
+[Trufus v0.1.0-preview.4 on GitHub](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/tag/v0.1.0-preview.4)
+
+| Platform | Download |
+| --- | --- |
+| Windows x64 | [Portable executable](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/download/v0.1.0-preview.4/Trufus-Windows-x64.exe) |
+| macOS Apple silicon | [App bundle ZIP](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/download/v0.1.0-preview.4/Trufus-macOS-arm64.zip) |
+| macOS Intel | [App bundle ZIP](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/download/v0.1.0-preview.4/Trufus-macOS-x64.zip) |
+
+[Windows and Intel Mac checksums](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/download/v0.1.0-preview.4/SHA256SUMS.txt) · [Apple silicon checksum](https://github.com/WolfeusMishra/Trufus-The-True-Rufus/releases/download/v0.1.0-preview.4/SHA256SUMS-macOS-arm64.txt)
+
+On Windows, run the executable. On macOS, extract the ZIP and open Trufus.app. This preview uses a mounted Windows x64 ISO and an empty, preformatted FAT32 USB. An oversized `install.wim` requires `wimlib-imagex` on PATH. The builds lack publisher signing and Apple notarization.
 
 Trufus by Wolfeus LakeHouse creates a Windows x64 UEFI installer on an empty, already-formatted FAT32 USB volume. This source prototype includes destination validation and SHA-256 read-back checks. It does not format drives.
 
