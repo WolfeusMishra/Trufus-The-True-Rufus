@@ -98,6 +98,25 @@ def installer_source(path):
             command("hdiutil", "detach", device)
 
 
+def mac_format_target(root):
+    info = plistlib.loads(command("diskutil", "info", "-plist", str(root)))
+    if (info.get("MountPoint") != str(root) or info.get("BusProtocol") != "USB"
+            or info.get("Internal") is not False or info.get("WholeDisk") is not False
+            or not info.get("DiskUUID")):
+        raise ValueError("Formatting requires a mounted external USB partition with a disk UUID.")
+    return info["DeviceIdentifier"], info["DiskUUID"]
+
+
+def format_mac_partition(root, expected):
+    if mac_format_target(root) != expected:
+        raise ValueError("The selected USB partition changed before formatting.")
+    command("diskutil", "eraseVolume", "MS-DOS FAT32", "TRUFUS", expected[0])
+    info = plistlib.loads(command("diskutil", "info", "-plist", expected[0]))
+    if info.get("DiskUUID") != expected[1] or not info.get("MountPoint"):
+        raise ValueError("Could not verify the formatted USB partition.")
+    return Path(info["MountPoint"])
+
+
 def mac_usb_volumes():
     listing = plistlib.loads(command("diskutil", "list", "-plist", "external", "physical"))
     volumes = []
@@ -108,7 +127,7 @@ def mac_usb_volumes():
             mount = info.get("MountPoint")
             if (mount and info.get("BusProtocol") == "USB"
                     and info.get("Internal") is False
-                    and "FAT32" in info.get("FilesystemName", "").upper()):
+                    and info.get("WholeDisk") is False):
                 label = info.get("VolumeName", identifier)
                 size = info.get("TotalSize", 0) / 10**9
                 volumes.append((f"{label} · {size:.1f} GB · {mount}", mount))
@@ -203,7 +222,7 @@ def main():
                 messagebox.showerror("USB discovery failed", str(exc))
                 return
             if not volumes:
-                messagebox.showinfo("Trufus", "Connect a mounted FAT32 USB drive.")
+                messagebox.showinfo("Trufus", "Connect a mounted external USB partition.")
                 return
             picker = tk.Toplevel(window)
             picker.title("Choose USB volume")
@@ -226,6 +245,11 @@ def main():
         button.grid(row=row, column=1, padx=(8, 0))
         controls.extend((entry, button))
 
+    erase = tk.BooleanVar()
+    if platform.system() == "Darwin":
+        erase_box = ttk.Checkbutton(frame, text="Erase selected USB partition as FAT32", variable=erase)
+        erase_box.grid(row=4, column=0, sticky="w")
+        controls.append(erase_box)
     busy = False
 
     def finish(result):
@@ -241,11 +265,16 @@ def main():
             if not source.get() or not target.get():
                 raise ValueError("Select both the installer and the USB volume.")
             src, dst = (Path(value.get()).resolve(strict=True) for value in (source, target))
-            identity = usb_identity(dst)
+            if src == dst or dst in src.parents or src in dst.parents:
+                raise ValueError("Choose separate source and destination volumes.")
+            format_requested = erase.get()
+            identity = mac_format_target(dst) if format_requested else usb_identity(dst)
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             messagebox.showerror("Trufus", str(exc))
             return
-        if not messagebox.askokcancel("Confirm destination", f"Write installer files to this USB volume?\n\n{dst}"):
+        action = ("Erase all files on this USB partition and create an installer?"
+                  if format_requested else "Write installer files to this USB volume?")
+        if not messagebox.askokcancel("Confirm destination", f"{action}\n\n{dst}"):
             return
         busy = True
         for control in controls:
@@ -253,15 +282,30 @@ def main():
 
         def run():
             try:
+                destination, volume_identity = dst, identity
                 with installer_source(src) as mounted:
-                    write_installer(mounted, dst, identity, lambda msg: window.after(0, status.set, msg))
+                    if format_requested:
+                        files = installer_files(mounted)
+                        oversized = [relative.as_posix().casefold() for path, relative in files
+                                     if path.stat().st_size > FAT32_MAX]
+                        if oversized and (oversized != ["sources/install.wim"]
+                                          or not shutil.which("wimlib-imagex")):
+                            raise ValueError("This installer needs wimlib-imagex before the USB can be prepared.")
+                        required = sum(path.stat().st_size for path, _ in files)
+                        info = plistlib.loads(command("diskutil", "info", "-plist", identity[0]))
+                        if required >= info.get("TotalSize", 0):
+                            raise ValueError("The installer is too large for the selected partition.")
+                        destination = format_mac_partition(dst, identity)
+                        volume_identity = usb_identity(destination)
+                    write_installer(mounted, destination, volume_identity,
+                                    lambda msg: window.after(0, status.set, msg))
                 result = "Files verified. Eject the USB and test it on a UEFI PC."
                 if platform.system() == "Darwin":
-                    if usb_identity(dst) != identity:
+                    if usb_identity(destination) != volume_identity:
                         result = "Files verified. The USB changed before eject."
                     else:
                         try:
-                            command("diskutil", "eject", identity[0])
+                            command("diskutil", "eject", volume_identity[0])
                         except (OSError, subprocess.SubprocessError):
                             result = "Files verified. Eject the USB manually."
                         else:
