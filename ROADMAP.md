@@ -7,6 +7,7 @@ Wolfeus LakeHouse
 - [x] Publish the source prototype and setup guide on GitHub.
 - [x] Copy a mounted Windows installer to a preformatted FAT32 USB and verify files by reading them back.
 - [x] Pass fixture checks for rejecting nonempty and changed destinations.
+- [x] Split and verify an oversized synthetic WIM on a virtual FAT32 disk in GitHub Actions.
 - [ ] Exercise the large install.wim split path with an official Windows 11 ISO.
 
 ## First milestone · Windows 11 USB from macOS
