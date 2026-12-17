@@ -1,0 +1,59 @@
+name: Validate oversized Windows image
+
+on:
+  push:
+    paths:
+      - trufus.py
+      - .github/workflows/wim-validation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  split-and-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wimtools dosfstools python3-tk
+      - name: Build a valid WIM larger than the FAT32 limit
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP"/{payload,installer/sources,installer/efi/boot,target}
+          for part in {1..5}; do
+            dd if=/dev/urandom of="$RUNNER_TEMP/payload/file-$part" bs=8M count=110 status=none
+          done
+          wimlib-imagex capture "$RUNNER_TEMP/payload" "$RUNNER_TEMP/installer/sources/install.wim" Test --compress=none
+          rm -r "$RUNNER_TEMP/payload"
+          touch "$RUNNER_TEMP/installer/"{efi/boot/bootx64.efi,sources/boot.wim}
+          truncate -s 5G "$RUNNER_TEMP/usb.img"
+          mkfs.fat -F 32 "$RUNNER_TEMP/usb.img"
+      - name: Run Trufus on a virtual FAT32 disk and verify the split WIM
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/target"
+          sudo mount -o "loop,uid=$(id -u),gid=$(id -g)" "$RUNNER_TEMP/usb.img" "$target"
+          trap 'sudo umount "$target"' EXIT
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from unittest.mock import patch
+          import trufus
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          source = root / "installer"
+          target = root / "target"
+          identity = ("virtual-fat32-test-volume",)
+          assert (source / "sources/install.wim").stat().st_size > trufus.FAT32_MAX
+          with patch.object(trufus, "usb_identity", return_value=identity):
+              trufus.write_installer(source, target, identity, print)
+          parts = list((target / "sources").glob("install*.swm"))
+          assert len(parts) >= 2
+          assert all(0 < part.stat().st_size <= trufus.FAT32_MAX for part in parts)
+          assert not (target / "sources/install.wim").exists()
+          PY
+          wimlib-imagex verify "$target/sources/install.swm" --ref="$target/sources/install*.swm"
