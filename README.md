@@ -1,5 +1,7 @@
 # Trufus - The True Rufus
 
+**Free to use · Proprietary software.** You may use the app and its authorized releases at no charge. All rights to the original code and project materials are reserved. See the [license](LICENSE).
+
 ## Development progress
 
 `████████░░░░░░░░░░░░` **40%** · 12 of 30 checklist items complete
